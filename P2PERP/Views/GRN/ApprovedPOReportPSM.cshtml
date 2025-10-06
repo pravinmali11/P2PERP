@@ -4,6 +4,7 @@
 
 <div class="container">
     <div class="card shadow-lg border-0 rounded-4 p-4">
+
         <!-- Header with Datepicker -->
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
             <div class="mb-2">
@@ -98,10 +99,13 @@ var poTablePSM = null;
 var poItemsTablePSM = null;
 
 // Toastr config
-toastr.options = { closeButton:true, progressBar:true, newestOnTop:true, positionClass:"toast-top-right", preventDuplicates:true, timeOut:3000 };
+toastr.options = {
+    closeButton: true, progressBar: true, newestOnTop: true,
+    positionClass: "toast-top-right", preventDuplicates: true, timeOut: 3000
+};
 
 //Datetime string for PDF export
-function buildDatetimeString(){
+function buildDatetimeString() {
     var now = new Date();
     return now.getFullYear() + '-' +
         ('0' + (now.getMonth() + 1)).slice(-2) + '-' +
@@ -110,9 +114,9 @@ function buildDatetimeString(){
         ('0' + now.getMinutes()).slice(-2) + ':' +
         ('0' + now.getSeconds()).slice(-2);
 }
-function findTableNodeIndex(doc){
-    for(var i=0;i<doc.content.length;i++){
-        if(doc.content[i] && doc.content[i].table){
+function findTableNodeIndex(doc) {
+    for (var i = 0; i < doc.content.length; i++) {
+        if (doc.content[i] && doc.content[i].table) {
             return i;
         }
     }
@@ -130,8 +134,8 @@ function pdfCustomizeGeneric(doc, title) {
 
         var tableIndex = findTableNodeIndex(doc);
         var headerBlock = [
-            { text: title || '', alignment: 'center', fontSize: 14, bold: true, margin: [0,0,0,6] },
-            { text: 'Generated on: ' + datetime, alignment: 'center', fontSize: 9, margin: [0,0,0,8] },
+            { text: title || '', alignment: 'center', fontSize: 14, bold: true, margin: [0, 0, 0, 6] },
+            { text: 'Generated on: ' + datetime, alignment: 'center', fontSize: 9, margin: [0, 0, 0, 8] },
             { text: '\n' }
         ];
 
@@ -144,8 +148,8 @@ function pdfCustomizeGeneric(doc, title) {
         doc.footer = function (currentPage, pageCount) {
             return {
                 columns: [
-                    { text: 'Generated on: ' + datetime, alignment: 'left', margin: [30,0,0,0] },
-                    { text: 'Page ' + currentPage + ' of ' + pageCount, alignment: 'right', margin: [0,0,30,0] }
+                    { text: 'Generated on: ' + datetime, alignment: 'left', margin: [30, 0, 0, 0] },
+                    { text: 'Page ' + currentPage + ' of ' + pageCount, alignment: 'right', margin: [0, 0, 30, 0] }
                 ],
                 fontSize: 9
             };
@@ -159,12 +163,13 @@ function excelCustomize(xlsx, title) {
     } catch (e) { console.error(e); }
 }
 function printCustomize(win, title) {
-    $(win.document.body).css('font-size','12pt').prepend(`<h3 class="text-center mb-3">${title}</h3>`);
-    $(win.document.body).find('table').addClass('compact table-bordered').css('font-size','inherit');
+    $(win.document.body).css('font-size', '12pt').prepend(`<h3 class="text-center mb-3">${title}</h3>`);
+    $(win.document.body).find('table').addClass('compact table-bordered').css('font-size', 'inherit');
 }
 
 // ------------------- Export Button Factories -------------------
-function makeExportButton(type, text, selector, title) {
+    function makeExportButton(type, text, selector, title) {
+    let srCounter = 0;
     return {
         extend: type,
         text: text,
@@ -173,6 +178,12 @@ function makeExportButton(type, text, selector, title) {
                 toastr.warning("Please select at least one row!", "Warning");
                 return;
             }
+
+            // FIX S.No for export
+            dt.rows().every(function (rowIdx, tableLoop, rowLoop) {
+                this.data()._ExportIndex = rowIdx + 1;
+            });
+
             $.fn.dataTable.ext.buttons[type].action.call(this, e, dt, button, config);
         },
         exportOptions: {
@@ -183,12 +194,17 @@ function makeExportButton(type, text, selector, title) {
             },
             format: {
                 body: function (data, row, column, node) {
-                    // Fix S.No sequence in export
-                    if (column === 1) return row + 1;
-                    return $(data).text() || data;
+                    if (column === 1) {
+                        srCounter++;
+                        return srCounter;
+                    }
+                    if (node instanceof HTMLElement) {
+                        return $(node).text() || data;
+                    }
+                    return data;
                 }
-            }
-        },
+              }
+            },
         customize: function (doc) {
             if (type === 'pdfHtml5') pdfCustomizeGeneric(doc, title);
         },
@@ -200,6 +216,7 @@ function makeExportButton(type, text, selector, title) {
         }
     };
 }
+
 function makeChildExportButton(type, text, selector, title) {
     var btn = makeExportButton(type, text, selector, title);
     btn.exportOptions.columns = ':visible:not(:first-child)';
@@ -207,117 +224,128 @@ function makeChildExportButton(type, text, selector, title) {
 }
 
 // ------------------- DATE PICKER -------------------
-$(document).ready(function(){
+$(document).ready(function () {
     $('#FirstreportrangePSM').daterangepicker({
-        autoUpdateInput:false,
-        opens:"right",
-        drops:"down",
-        locale:{cancelLabel:'Clear'},
-        ranges:{
-            'Today':[moment(),moment()],
-            'Yesterday':[moment().subtract(1,'days'),moment().subtract(1,'days')],
-            'Last 7 Days':[moment().subtract(6,'days'),moment()],
-            'Last 30 Days':[moment().subtract(29,'days'),moment()],
-            'This Month':[moment().startOf('month'),moment().endOf('month')],
-            'Last Month':[moment().subtract(1,'month').startOf('month'),moment().subtract(1,'month').endOf('month')]
+        autoUpdateInput: false,
+        opens: "right",
+        drops: "down",
+        locale: { cancelLabel: 'Clear' },
+        ranges: {
+            'Today': [moment(), moment()],
+            'Yesterday': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+            'Last 7 Days': [moment().subtract(6, 'days'), moment()],
+            'Last 30 Days': [moment().subtract(29, 'days'), moment()],
+            'This Month': [moment().startOf('month'), moment().endOf('month')],
+            'Last Month': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')]
         }
     },
-    function (start, end) {
-        $('#FirstreportrangePSM').val(start.format('YYYY-MM-DD')+' - '+end.format('YYYY-MM-DD'));
-        initPOTablePSM(start.format('YYYY-MM-DD'),end.format('YYYY-MM-DD'));
-        loadPOChartPSM(start.format('YYYY-MM-DD'),end.format('YYYY-MM-DD'));
-    });
-    $('#FirstreportrangePSM').on('cancel.daterangepicker', function(){ $(this).val(''); initPOTablePSM(); loadPOChartPSM(); });
+        function (start, end) {
+            $('#FirstreportrangePSM').val(start.format('YYYY-MM-DD') + ' - ' + end.format('YYYY-MM-DD'));
+            initPOTablePSM(start.format('YYYY-MM-DD'), end.format('YYYY-MM-DD'));
+            loadPOChartPSM(start.format('YYYY-MM-DD'), end.format('YYYY-MM-DD'));
+        });
+    $('#FirstreportrangePSM').on('cancel.daterangepicker', function () { $(this).val(''); initPOTablePSM(); loadPOChartPSM(); });
     initPOTablePSM();
     loadPOChartPSM();
 });
 
 // ------------------- PARENT DATATABLE -------------------
-function initPOTablePSM(fromDate, toDate){
-    if(poTablePSM){ poTablePSM.destroy(); $("#approvedPOListTablePSM tbody").empty(); }
+function initPOTablePSM(fromDate, toDate) {
+    if (poTablePSM) { poTablePSM.destroy(); $("#approvedPOListTablePSM tbody").empty(); }
     poTablePSM = $("#approvedPOListTablePSM").DataTable({
-        dom:'<"d-flex justify-content-between align-items-center mb-2"Bf>rt<"d-flex justify-content-between align-items-center"i p>',
-        responsive:true, processing:true,
-        ajax:{
-            url:'@Url.Action("ApprovedPOListsPSM","GRN")',
-            type:"GET", data:{ startDate: fromDate||"", endDate: toDate||"" },
-            dataSrc:"data"
+        dom: '<"d-flex justify-content-between align-items-center mb-2"Bf>rt<"d-flex justify-content-between align-items-center"i p>',
+        responsive: true, processing: true,
+        ajax: {
+            url: '@Url.Action("ApprovedPOListsPSM", "GRN")',
+            type: "GET", data: { startDate: fromDate || "", endDate: toDate || "" },
+            dataSrc: "data"
         },
-        columns:[
-            { data:null, render:()=>'<input type="checkbox" class="rowCheckbox"/>' },
-            { data:null, render:(d,t,r,meta)=>meta.row+1 }, // S.No
-            { data:'POCode' }, { data:'RQNO' }, { data:'VendorName' }, { data:'VendorCompanyName' },
-            { data:'ApprovedRejectedDate', render: d => d ? new Date(d).toLocaleDateString("en-GB") : "" },
-            { data:'TotalAmount', render: d => d ? `<i class="bi bi-currency-rupee"></i> ${d}` : "-" },
-            { data:'StatusName', render: d => d ? `<span class="badge bg-success">${d}</span>` : "" },
-            { data:null, render: d => `<button class="btn btn-sm btn-primary btnViewPO" data-pocode="${d.POCode}"><i class="bi bi-eye"></i></button>` }
+        columns: [
+            { data: null, render: () => '<input type="checkbox" class="rowCheckbox"/>' },
+            { data: null, render: (d, t, r, meta) => meta.row + 1 }, // S.No
+            { data: 'POCode' }, { data: 'RQNO' }, { data: 'VendorName' }, { data: 'VendorCompanyName' },
+            { data: 'ApprovedRejectedDate', render: d => d ? new Date(d).toLocaleDateString("en-GB") : "" },
+            { data: 'TotalAmount', render: d => d ? `<i class="bi bi-currency-rupee"></i> ${d}` : "-" },
+            { data: 'StatusName', render: d => d ? `<span class="badge bg-success">${d}</span>` : "" },
+            { data: null, render: d => `<button class="btn btn-sm btn-primary btnViewPO" data-pocode="${d.POCode}"><i class="bi bi-eye"></i></button>` }
         ],
-        buttons:[
-            makeExportButton('print','<i class="bi bi-printer-fill text-dark fs-5"></i>',".rowCheckbox","Approved PO List"),
-            makeExportButton('pdfHtml5','<i class="bi bi-file-earmark-pdf-fill text-danger fs-5"></i>',".rowCheckbox","Approved PO List"),
-            makeExportButton('excelHtml5','<i class="bi bi-file-earmark-excel text-success fs-5"></i>',".rowCheckbox","Approved PO List"),
-            makeExportButton('csvHtml5','<i class="bi bi-filetype-csv text-success fs-5"></i>',".rowCheckbox","Approved PO List")
+        buttons: [
+            makeExportButton('print', '<i class="bi bi-printer-fill text-dark fs-5"></i>', ".rowCheckbox", "Approved PO List"),
+            makeExportButton('pdfHtml5', '<i class="bi bi-file-earmark-pdf-fill text-danger fs-5"></i>', ".rowCheckbox", "Approved PO List"),
+            makeExportButton('excelHtml5', '<i class="bi bi-file-earmark-excel text-success fs-5"></i>', ".rowCheckbox", "Approved PO List"),
+            makeExportButton('csvHtml5', '<i class="bi bi-filetype-csv text-success fs-5"></i>', ".rowCheckbox", "Approved PO List")
         ]
     });
-    $(document).off('change','#selectAll').on('change','#selectAll', function(){
+
+    $(document).off('change', '#selectAll').on('change', '#selectAll', function () {
         $('#approvedPOListTablePSM tbody input.rowCheckbox').prop('checked', $(this).is(':checked'));
     });
 }
 
 // ------------------- CHILD DATATABLE -------------------
-function loadPOItems(poCode){
-    if(poItemsTablePSM){ poItemsTablePSM.destroy(); $("#poItemsTablePSM tbody").empty(); }
+function loadPOItems(poCode) {
+    if (poItemsTablePSM) { poItemsTablePSM.destroy(); $("#poItemsTablePSM tbody").empty(); }
     poItemsTablePSM = $("#poItemsTablePSM").DataTable({
-        dom:'<"d-flex justify-content-between align-items-center mb-2"Bf>rt<"d-flex justify-content-between align-items-center"i p>',
-        responsive:true, processing:true,
-        ajax:{
-            url:'@Url.Action("ApprovedPOItemsPSM","GRN")',
-            type:'GET', data:{ poCode: poCode }, dataSrc:"data"
+        dom: '<"d-flex justify-content-between align-items-center mb-2"Bf>rt<"d-flex justify-content-between align-items-center"i p>',
+        responsive: true, processing: true,
+        ajax: {
+            url: '@Url.Action("ApprovedPOItemsPSM", "GRN")',
+            type: 'GET', data: { poCode: poCode }, dataSrc: "data"
         },
-        columns:[
-            { data:null, render:()=>'<input type="checkbox" class="rowCheckboxChild"/>' },
-            { data:null, render:(d,t,r,meta)=>meta.row+1 }, // S.No
-            { data:'ItemName' },
-            { data:"CostPerUnit", render: d => d ? `<i class="bi bi-currency-rupee"></i> ${parseFloat(d).toLocaleString("en-IN",{minimumFractionDigits:2})}` : "-" },
-            { data:'UnitQuantity', render: $.fn.dataTable.render.number(',','.',2) },
-            { data:'Discount' },
-            { data:'TaxRate' },
-            { data:'IsQuality', render: d => d==='Yes' ? '<span class="badge bg-success">Yes</span>' : '<span class="badge bg-danger">No</span>' },
-            { data:'FinalAmount', render: d => d ? `<i class="bi bi-currency-rupee"></i> ${parseFloat(d).toLocaleString("en-IN",{minimumFractionDigits:2})}` : "-" }
+        columns: [
+            { data: null, render: () => '<input type="checkbox" class="rowCheckboxChild"/>' },
+            { data: null, render: (d, t, r, meta) => meta.row + 1 },
+            { data: 'ItemName' },
+            { data: "CostPerUnit", render: d => d ? `<i class="bi bi-currency-rupee"></i> ${parseFloat(d).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "-" },
+            { data: 'UnitQuantity', render: $.fn.dataTable.render.number(',', '.', 2) },
+            { data: 'Discount' },
+            { data: 'TaxRate' },
+            { data: 'IsQuality', render: d => d === 'Yes' ? '<span class="badge bg-success">Yes</span>' : '<span class="badge bg-danger">No</span>' },
+            { data: 'FinalAmount', render: d => d ? `<i class="bi bi-currency-rupee"></i> ${parseFloat(d).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "-" }
         ],
-        buttons:[
-            makeChildExportButton('print','<i class="bi bi-printer-fill text-dark fs-5"></i>',".rowCheckboxChild","Approved PO Items"),
-            makeChildExportButton('pdfHtml5','<i class="bi bi-file-earmark-pdf-fill text-danger fs-5"></i>',".rowCheckboxChild","Approved PO Items"),
-            makeChildExportButton('excelHtml5','<i class="bi bi-file-earmark-excel text-success fs-5"></i>',".rowCheckboxChild","Approved PO Items"),
-            makeChildExportButton('csvHtml5','<i class="bi bi-filetype-csv text-success fs-5"></i>',".rowCheckboxChild","Approved PO Items")
+        buttons: [
+            makeChildExportButton('print', '<i class="bi bi-printer-fill text-dark fs-5"></i>', ".rowCheckboxChild", "Approved PO Items"),
+            makeChildExportButton('pdfHtml5', '<i class="bi bi-file-earmark-pdf-fill text-danger fs-5"></i>', ".rowCheckboxChild", "Approved PO Items"),
+            makeChildExportButton('excelHtml5', '<i class="bi bi-file-earmark-excel text-success fs-5"></i>', ".rowCheckboxChild", "Approved PO Items"),
+            makeChildExportButton('csvHtml5', '<i class="bi bi-filetype-csv text-success fs-5"></i>', ".rowCheckboxChild", "Approved PO Items")
         ]
     });
-    $(document).off('change','#selectAllChild').on('change','#selectAllChild', function(){
+
+    $(document).off('change', '#selectAllChild').on('change', '#selectAllChild', function () {
         $('#poItemsTablePSM tbody input.rowCheckboxChild').prop('checked', $(this).is(':checked'));
     });
 }
 
 // ------------------- VIEW MODAL -------------------
-$(document).off('click','.btnViewPO').on('click','.btnViewPO', function(){
+$(document).off('click', '.btnViewPO').on('click', '.btnViewPO', function () {
     var poCode = $(this).data('pocode');
-    if(!poCode) return;
+    if (!poCode) return;
     $('#poItemsModal').modal('show');
     loadPOItems(poCode);
 });
 
 // ------------------- DONUT CHART -------------------
-function loadPOChartPSM(fromDate,toDate){
-    $.getJSON('@Url.Action("ApprovedPOChartPSM","GRN")',{startDate:fromDate||"",endDate:toDate||""},function(res){
-        var totalCount = res?.data?.reduce((s,r)=>s+r.Count,0) || 0;
+function loadPOChartPSM(fromDate, toDate) {
+    $.getJSON('@Url.Action("ApprovedPOChartPSM", "GRN")', { startDate: fromDate || "", endDate: toDate || "" }, function (res) {
+        var totalCount = res?.data?.reduce((s, r) => s + r.Count, 0) || 0;
         $("#poTotalCountPSM").text(totalCount);
-        Highcharts.chart('poDonutChartPSM',{
-            chart:{ type:'pie', height:400 },
-            title:{ text: totalCount? '' : 'No Data Available' },
-            subtitle: totalCount? { text:'Total POs: <b>'+totalCount+'</b>', align:'left', floating:true, style:{fontSize:'14px',fontWeight:'bold',color:'#28a745'} } : null,
-            plotOptions:{ pie:{ innerSize:'60%', dataLabels:{enabled:true,format:'{point.name}: {point.y}'},
-                point:{ events:{ click:function(){ poTablePSM.column(4).search(this.name).draw(); } } } } },
-            series:[{ name:'Approved POs', colorByPoint:true, data: res?.data?.map(r=>({name:r.VendorName, y:r.Count}))||[] }],
-            credits:{ enabled:false }
+        Highcharts.chart('poDonutChartPSM', {
+            chart: { type: 'pie', height: 400 },
+            title: { text: totalCount ? '' : 'No Data Available' },
+            subtitle: totalCount ? { text: 'Total POs: <b>' + totalCount + '</b>', align: 'left', floating: true, style: { fontSize: '14px', fontWeight: 'bold', color: '#28a745' } } : null,
+            plotOptions: {
+                pie: {
+                    innerSize: '60%',
+                    dataLabels: { enabled: true, format: '{point.name}: {point.y}' },
+                    point: {
+                        events: {
+                            click: function () { poTablePSM.column(4).search(this.name).draw(); }
+                        }
+                    }
+                }
+            },
+            series: [{ name: 'Approved POs', colorByPoint: true, data: res?.data?.map(r => ({ name: r.VendorName, y: r.Count })) || [] }],
+            credits: { enabled: false }
         });
     });
 }
